@@ -15,10 +15,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate Hugging Face token
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Missing repository secret HF_TOKEN. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Sync static site to Hugging Face
         uses: huggingface/hub-sync@v0.3.0
         with:
           github_repo_id: ${{ github.repository }}
-          huggingface_repo_id: ${{ vars.HF_SPACE_ID }}
+          huggingface_repo_id: laegtcl/asesfinIA
           hf_token: ${{ secrets.HF_TOKEN }}
           space_sdk: static
