@@ -20,6 +20,18 @@
     button{background:var(--blue);color:white;border:0;border-radius:12px;padding:0 20px;min-height:54px;font:600 1rem system-ui;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
     .small{font-size:.78rem;color:var(--muted);text-align:center}
     .quick{display:flex;gap:8px;flex-wrap:wrap}.quick button{font-size:.85rem;font-weight:500;background:white;color:var(--navy);border:1px solid var(--line);padding:9px 12px;min-height:auto}
+
+    dialog{width:min(100%,560px);max-height:90vh;border:1px solid var(--line);border-radius:16px;padding:0;color:var(--ink);box-shadow:0 24px 70px #0d254533}
+    dialog::backdrop{background:#0d254580}
+    .contact-head{background:#f8fafc;padding:18px 22px;border-bottom:1px solid var(--line)}
+    .contact-body{padding:20px;display:grid;gap:13px}
+    .field{display:grid;gap:5px}.field label{font-size:.9rem;font-weight:650}
+    .field input,.field select{width:100%;min-height:44px;border:1px solid #bbc8d8;border-radius:9px;padding:10px;font:inherit;background:#fff}
+    .form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .form-actions .secondary{background:#fff;color:var(--navy);border:1px solid var(--line)}
+    .consent{display:flex;align-items:flex-start;gap:9px;font-size:.83rem;color:#475569}.consent input{margin-top:5px}
+    #contactStatus{font-size:.88rem;color:var(--navy)}
+
     @media(max-width:560px){body{padding:0}.app{height:100dvh;min-height:500px;border-radius:0;border:0}header{padding:18px}main{padding:14px}.msg{max-width:94%}.composer{gap:8px}.composer button{padding:0 14px}}
   </style>
 </head>
@@ -33,9 +45,33 @@
       <div class="notice">Hola. Soy AsesFinIA, un asistente en fase de pruebas. Puedo ayudarte con orientación general y consultas sobre servicios financieros. No entrego recomendaciones personalizadas de inversión.</div>
       <div class="quick" aria-label="Consultas frecuentes">
         <button type="button" data-question="¿Qué servicios ofrece AsesFin?">Servicios</button>
-        <button type="button" data-question="Quiero hablar con un ejecutivo.">Hablar con un ejecutivo</button>
+        <button type="button" id="openContact">Hablar con un ejecutivo</button>
         <button type="button" data-question="¿Cómo puedo contactarlos?">Contacto</button>
       </div>
+
+      <dialog id="contactDialog" aria-labelledby="contactTitle">
+        <div class="contact-head">
+          <div class="brand" id="contactTitle">Solicitar contacto</div>
+          <div class="sub" style="color:#475569">Un ejecutivo podrá revisar tu solicitud.</div>
+        </div>
+        <form id="contactForm" class="contact-body">
+          <div class="field"><label for="contactName">Nombre completo *</label><input id="contactName" name="name" autocomplete="name" maxlength="120" required></div>
+          <div class="field"><label for="contactEmail">Correo electrónico *</label><input id="contactEmail" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+          <div class="field"><label for="contactPhone">Teléfono (opcional)</label><input id="contactPhone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+56 9 ..."></div>
+          <div class="field"><label for="contactService">Servicio de interés *</label><select id="contactService" name="service" required>
+            <option value="">Selecciona un servicio</option><option>Acciones chilenas</option><option>Acciones estadounidenses</option><option>Criptomonedas</option><option>Dólar</option><option>Seguros</option><option>Otro / orientación general</option>
+          </select></div>
+          <div class="field"><label for="contactPatrimony">Patrimonio disponible aproximado para invertir (CLP, opcional)</label><select id="contactPatrimony" name="patrimony">
+            <option value="">Prefiero no indicarlo</option><option>Menos de $10 millones</option><option>$10 a $30 millones</option><option>$30 a $100 millones</option><option>$100 a $300 millones</option><option>Más de $300 millones</option>
+          </select><small>Indica solo un rango aproximado; no ingreses cifras exactas ni datos bancarios.</small></div>
+          <div class="field"><label for="contactPreference">Preferencia de contacto *</label><select id="contactPreference" name="preferredContact" required><option>Correo electrónico</option><option>Teléfono</option><option>WhatsApp</option></select></div>
+          <label class="consent"><input type="checkbox" id="contactConsent" required><span>Autorizo a Ossa Señoret Inversiones a utilizar los datos entregados para gestionar esta solicitud y contactarme por el medio seleccionado. Entiendo que la información será tratada conforme a la política de privacidad de la empresa. *</span></label>
+          <div id="contactStatus" role="status" aria-live="polite"></div>
+          <div class="form-actions"><button type="button" class="secondary" id="closeContact">Cancelar</button><button type="submit" id="contactSubmit">Enviar solicitud</button></div>
+          <small>* Campos obligatorios. No se enviará la solicitud sin tu consentimiento.</small>
+        </form>
+      </dialog>
+
       <div id="messages" role="log" aria-live="polite">
         <div class="msg bot">Bienvenido/a. ¿Qué te gustaría consultar?</div>
       </div>
@@ -95,7 +131,49 @@
     const question = input.value.trim();
     if (question) ask(question);
   });
+
   document.querySelectorAll("[data-question]").forEach(button => button.addEventListener("click", () => ask(button.dataset.question)));
+  const contactDialog = document.getElementById("contactDialog");
+  const contactForm = document.getElementById("contactForm");
+  const contactStatus = document.getElementById("contactStatus");
+  const contactSubmit = document.getElementById("contactSubmit");
+  document.getElementById("openContact").addEventListener("click", () => {
+    contactStatus.textContent = "";
+    contactDialog.showModal();
+  });
+  document.getElementById("closeContact").addEventListener("click", () => contactDialog.close());
+  contactForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!contactForm.reportValidity() || !document.getElementById("contactConsent").checked) return;
+    contactSubmit.disabled = true;
+    contactStatus.textContent = "Enviando solicitud…";
+    const formData = new FormData(contactForm);
+    const payload = {
+      name: String(formData.get("name") || "").trim(),
+      email: String(formData.get("email") || "").trim(),
+      phone: String(formData.get("phone") || "").trim(),
+      service: String(formData.get("service") || ""),
+      patrimony: String(formData.get("patrimony") || ""),
+      preferredContact: String(formData.get("preferredContact") || ""),
+      consent: document.getElementById("contactConsent").checked,
+      consentVersion: "2026-11-27-v1"
+    };
+    try {
+      const response = await fetch(API_BASE_URL.replace(/\/$/, "") + "/api/contact", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "No se pudo enviar la solicitud.");
+      contactStatus.textContent = "Solicitud recibida. Gracias; tus datos fueron enviados para gestionar el contacto.";
+      contactForm.reset();
+    } catch (error) {
+      contactStatus.textContent = error.message || "No se pudo enviar. Inténtalo más tarde.";
+    } finally {
+      contactSubmit.disabled = false;
+    }
+  });
 </script>
 </body>
 </html>
