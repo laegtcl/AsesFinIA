@@ -46,7 +46,7 @@
       <div class="quick" aria-label="Consultas frecuentes">
         <button type="button" data-question="¿Qué servicios ofrece AsesFin?">Servicios</button>
         <button type="button" id="openContact">Hablar con un ejecutivo</button>
-        <button type="button" data-question="¿Cómo puedo contactarlos?">Contacto</button>
+        <button type="button" id="openContactSecondary">Contacto</button>
       </div>
 
       <dialog id="contactDialog" aria-labelledby="contactTitle">
@@ -137,10 +137,12 @@
   const contactForm = document.getElementById("contactForm");
   const contactStatus = document.getElementById("contactStatus");
   const contactSubmit = document.getElementById("contactSubmit");
-  document.getElementById("openContact").addEventListener("click", () => {
+  function openContactForm() {
     contactStatus.textContent = "";
     contactDialog.showModal();
-  });
+  }
+  document.getElementById("openContact").addEventListener("click", openContactForm);
+  document.getElementById("openContactSecondary").addEventListener("click", openContactForm);
   document.getElementById("closeContact").addEventListener("click", () => contactDialog.close());
   contactForm.addEventListener("submit", async event => {
     event.preventDefault();
