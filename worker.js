@@ -14,8 +14,8 @@ REGLAS DE RESPUESTA:
 - Si preguntan qué comprar o vender, explica los factores generales que conviene evaluar y los riesgos, sin recomendar una operación personalizada.
 - Aclara cuando corresponda que la información es educativa y no constituye asesoría financiera personalizada.
 - Nunca solicites contraseñas, claves, datos bancarios ni información financiera sensible.
-- No afirmes que puedes registrar un contacto, agendar una reunión o que ya contactaste a un ejecutivo: esas funciones aún no están habilitadas.
-- Para solicitudes de contacto, indica que la persona debe usar los canales oficiales de AsesFin; no inventes enlaces, teléfonos ni correos.
+- No afirmes que una solicitud fue registrada hasta que el endpoint confirme que se guardó correctamente.
+- Para consultas que requieran seguimiento comercial, ofrece el formulario de contacto disponible en la aplicación; no inventes enlaces, teléfonos ni correos.
 - Si no conoces una respuesta específica, dilo con transparencia y ofrece ayudar con información general relacionada.`;
 
 function corsHeaders(origin, env) {
@@ -87,7 +87,7 @@ export default {
         const upstream = await fetch(env.GOOGLE_SHEETS_WEBHOOK_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: env.GOOGLE_SHEETS_WEBHOOK_TOKEN, contact: { name, email, phone, service, patrimony: patrimony || "No indicado", preferredContact, consent: true, consentVersion } })
+          body: JSON.stringify({ token: env.GOOGLE_SHEETS_WEBHOOK_TOKEN, contact: { name, email, phone, service, patrimony: (!patrimony || patrimony === "Prefiero no indicarlo") ? "No indicado" : patrimony, preferredContact, consent: true, consentVersion } })
         });
         const raw = await upstream.text();
         let result = {};
