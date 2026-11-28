@@ -3,21 +3,23 @@ title: AsesFinIA
 emoji: 💬
 colorFrom: blue
 colorTo: indigo
-sdk: static
+sdk: docker
+app_port: 7860
 pinned: false
 ---
 
 # AsesFinIA — Asistente IA
 
-Interfaz web inicial del asistente de AsesFin.
+Asistente virtual de AsesFin con backend FastAPI y respuestas mediante OpenRouter.
 
 ## Estado
 
-Esta versión estática servirá como frontend de demostración. Para responder con inteligencia artificial, necesita conectarse a un backend HTTPS independiente. No añadas claves API a este frontend.
+La aplicación usa FastAPI dentro de un Docker Space. La clave OPENROUTER_API_KEY debe configurarse como secreto en Settings del Space. Nunca la añadas al repositorio ni al frontend.
 
 ## Próximos pasos
 
-- Implementar la interfaz del chat en `index.html`.
-- Desplegar un backend seguro que integre la API del modelo.
+- Interfaz del chat: `index.html`.
+- Backend seguro: `app.py`.
+- Modelo: `openrouter/free` (solo modelos gratuitos, sujeto a límites y disponibilidad).
 - Configurar Google Sheets mediante credenciales de servidor.
 - Probar el iframe dentro de Google Sites antes de publicarlo.
