@@ -59,6 +59,50 @@ export default {
       return json({ status: "ok", model_configured: Boolean(env.OPENROUTER_API_KEY) }, 200, headers);
     }
 
+
+    if (url.pathname === "/api/contact" && request.method === "POST") {
+      if (origin && !headers["Access-Control-Allow-Origin"]) return json({ error: "Origin not allowed" }, 403, headers);
+      if (!env.GOOGLE_SHEETS_WEBHOOK_URL || !env.GOOGLE_SHEETS_WEBHOOK_TOKEN) {
+        return json({ error: "El formulario de contacto aún no está configurado. No se ha guardado la solicitud." }, 503, headers);
+      }
+      let contact;
+      try { contact = await request.json(); } catch { return json({ error: "Solicitud JSON inválida." }, 400, headers); }
+      const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
+      const name = clean(contact.name, 120);
+      const email = clean(contact.email, 254).toLowerCase();
+      const phone = clean(contact.phone, 30);
+      const service = clean(contact.service, 80);
+      const patrimony = clean(contact.patrimony, 50);
+      const preferredContact = clean(contact.preferredContact, 30);
+      const services = ["Acciones chilenas", "Acciones estadounidenses", "Criptomonedas", "Dólar", "Seguros", "Otro / orientación general"];
+      const patrimonyRanges = ["", "Menos de $10 millones", "$10 a $30 millones", "$30 a $100 millones", "$100 a $300 millones", "Más de $300 millones", "Prefiero no indicarlo"];
+      const preferences = ["Correo electrónico", "Teléfono", "WhatsApp"];
+      if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Ingresa un nombre válido y un correo electrónico válido." }, 400, headers);
+      if (!services.includes(service) || !patrimonyRanges.includes(patrimony) || !preferences.includes(preferredContact) || contact.consent !== true) {
+        return json({ error: "Revisa los campos y acepta el consentimiento para enviar la solicitud." }, 400, headers);
+      }
+      if (preferredContact !== "Correo electrónico" && !phone) return json({ error: "Ingresa un teléfono si prefieres que te contacten por teléfono o WhatsApp." }, 400, headers);
+      const consentVersion = clean(contact.consentVersion, 40) || "2026-11-27-v1";
+      try {
+        const upstream = await fetch(env.GOOGLE_SHEETS_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: env.GOOGLE_SHEETS_WEBHOOK_TOKEN, contact: { name, email, phone, service, patrimony: patrimony || "No indicado", preferredContact, consent: true, consentVersion } })
+        });
+        const raw = await upstream.text();
+        let result = {};
+        try { result = JSON.parse(raw); } catch {}
+        if (!upstream.ok || result.status !== "ok") {
+          console.error("Contact webhook failed", upstream.status, raw.slice(0, 200));
+          return json({ error: "No se pudo registrar la solicitud. No confirmaremos el envío hasta que se guarde correctamente." }, 502, headers);
+        }
+        return json({ status: "ok" }, 201, headers);
+      } catch (error) {
+        console.error("Contact webhook request failed", String(error));
+        return json({ error: "No se pudo conectar con el registro de contactos. No se ha confirmado el envío." }, 502, headers);
+      }
+    }
+
     if (url.pathname !== "/api/chat" || request.method !== "POST") {
       return json({ error: "Not found" }, 404, headers);
     }
