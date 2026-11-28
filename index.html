@@ -50,7 +50,7 @@
 <script>
   // Para activar respuestas IA, configurar aquí únicamente la URL pública del backend.
   // Nunca pongas una API key en este archivo: el código del frontend es visible.
-  const API_BASE_URL = window.location.origin;
+  const API_BASE_URL = "";
   const messages = document.getElementById("messages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("message");
@@ -69,6 +69,10 @@
     input.value = "";
     send.disabled = true;
     try {
+      if (!API_BASE_URL) {
+        addMessage("La conexión con el motor de IA está en configuración. La interfaz está disponible, pero el backend aún no está publicado.", "bot");
+        return;
+      }
       const response = await fetch(API_BASE_URL.replace(/\/$/, "") + "/api/chat", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
