@@ -30,7 +30,7 @@
       <div class="sub">Asistente virtual de AsesFin</div>
     </header>
     <main>
-      <div class="notice">Hola. Puedo ayudarte con consultas generales sobre nuestros servicios y orientarte para contactar a un ejecutivo. Esta versión está en fase de pruebas y todavía no entrega respuestas generadas por IA.</div>
+      <div class="notice">Hola. Soy AsesFinIA, un asistente en fase de pruebas. Puedo ayudarte con orientación general y consultas sobre servicios financieros. No entrego recomendaciones personalizadas de inversión.</div>
       <div class="quick" aria-label="Consultas frecuentes">
         <button type="button" data-question="¿Qué servicios ofrece AsesFin?">Servicios</button>
         <button type="button" data-question="Quiero hablar con un ejecutivo.">Hablar con un ejecutivo</button>
@@ -50,7 +50,7 @@
 <script>
   // Para activar respuestas IA, configurar aquí únicamente la URL pública del backend.
   // Nunca pongas una API key en este archivo: el código del frontend es visible.
-  const API_BASE_URL = "";
+  const API_BASE_URL = window.location.origin;
   const messages = document.getElementById("messages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("message");
@@ -69,10 +69,6 @@
     input.value = "";
     send.disabled = true;
     try {
-      if (!API_BASE_URL) {
-        addMessage("Gracias por tu consulta. El asistente está en preparación y aún no está conectado al motor de IA. Para avanzar, podemos incorporar la información oficial de servicios y contacto de AsesFin. Si necesitas atención ahora, utiliza los canales de contacto publicados en el sitio web.", "bot");
-        return;
-      }
       const response = await fetch(API_BASE_URL.replace(/\/$/, "") + "/api/chat", {
         method: "POST",
         headers: {"Content-Type":"application/json"},
