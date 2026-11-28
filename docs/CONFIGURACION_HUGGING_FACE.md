@@ -1,33 +1,34 @@
-# Publicar la interfaz estática de AsesFinIA
+# Configuración y despliegue de AsesFinIA
 
-## Estado
+## Arquitectura actual
 
-Este repositorio contiene una interfaz web demostrativa. No tiene aún backend de IA ni conexión a Google Sheets.
+El repositorio contiene:
+- `index.html`: interfaz web.
+- `app.py`: backend FastAPI para conversar con OpenRouter.
+- `Dockerfile` y `requirements.txt`: ejecución del backend en Hugging Face Docker Space.
+- `.github/workflows/sync-huggingface.yml`: sincronización automática desde GitHub.
 
-## 1. Crear el Space
+## Configurar el Space
 
-1. Abre https://huggingface.co/new-space
-2. Selecciona un nombre como `asesfinia`, si está disponible.
-3. En SDK/template selecciona **Static**.
-4. Para integrarlo en Google Sites, el Space debe ofrecer una URL pública de la aplicación. No pongas claves ni datos sensibles en el frontend.
-5. Crea el Space y copia su identificador completo, por ejemplo `tuusuario/asesfinia`.
+El Space existente debe usar el SDK **Docker**. El README de este repositorio declara `sdk: docker` y el puerto `7860`. GitHub Actions sincroniza los archivos después de cada push a `main`.
 
-## 2. Conectar GitHub con Hugging Face
+En Hugging Face abre el Space `laegtcl/asesfinIA`, entra a **Settings → Variables and secrets** y crea el secreto:
+- Nombre: `OPENROUTER_API_KEY`
+- Valor: tu clave privada de OpenRouter.
 
-Se ha añadido el workflow `.github/workflows/sync-huggingface.yml`. Al hacer push a `main`, GitHub Actions copiará los archivos del repositorio al Space.
+Opcionalmente puedes crear la variable `OPENROUTER_MODEL` con valor `openrouter/free`. No pegues la clave en el código, en GitHub ni en el chat.
 
-En GitHub, dentro de **Settings → Secrets and variables → Actions**:
+## GitHub Actions
 
-1. Añade un **Repository secret** llamado `HF_TOKEN`, con un token Hugging Face que tenga permiso de escritura SOLO en el Space de destino. No compartas el token en conversaciones ni lo guardes en el código.
-2. Añade una **Repository variable** llamada `HF_SPACE_ID`, con el identificador completo del Space, como `tuusuario/asesfinia`.
-3. Guarda ambos valores. Luego abre **Actions** y ejecuta `Sync AsesFinIA to Hugging Face Static Space` con **Run workflow** para la primera sincronización.
+En **Settings → Secrets and variables → Actions** de GitHub debe existir el secreto `HF_TOKEN`, con permiso de escritura sobre el Space. El identificador del Space está fijado en el workflow, por lo que `HF_SPACE_ID` ya no es necesario.
 
-La acción oficial refleja las eliminaciones de archivos en GitHub, por eso el Space de destino debe ser dedicado exclusivamente a esta aplicación.
+## Pruebas
 
-## 3. Comprobar el despliegue
+1. Espera que termine la sincronización y que Hugging Face reconstruya el Docker Space.
+2. Abre `/health` en la URL del Space. Debe devolver `status: ok` y `model_configured: true` después de guardar el secreto.
+3. Envía una consulta sencilla desde el chat y confirma que devuelve una respuesta generada.
+4. Si la API gratuita alcanza sus límites, espera a que se restablezcan; no compres créditos si el objetivo sigue siendo probar sin costo.
 
-Cuando el workflow termine correctamente, abre la URL del Space que proporciona Hugging Face y comprueba el chat en escritorio y móvil. Luego intégralo en Google Sites con **Insertar → Incorporar → Por URL**.
+## Seguridad y alcance
 
-## Limitación de la fase estática
-
-Un Static Space sirve HTML/CSS/JavaScript. No ejecuta FastAPI ni debe contener la clave del proveedor de IA. El chat seguirá en modo demostración hasta que se despliegue un backend HTTPS independiente. La conexión con Google Sheets y el registro de leads deben hacerse desde ese backend usando credenciales de servidor.
+La clave de OpenRouter solo se lee desde el entorno del backend. El chat no debe solicitar contraseñas ni datos bancarios. Esta primera versión no guarda conversaciones ni integra Google Sheets. Las respuestas son informativas y no sustituyen asesoría financiera personalizada.
